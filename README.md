@@ -9,7 +9,7 @@ En producción: **https://aojo.com.es** (GitHub Pages + dominio de OVH). Supabas
 - `index.html` — la página (diseño y estructura).
 - `app.js` — la lógica del juego. Arriba del todo está la **configuración**.
 - `preguntas.js` — el banco de preguntas: 182 días = 546 preguntas (del 20-dic-2026 al 19-jun-2027), con respuesta, explicación y fuente.
-- `supabase.sql` — tabla para comparar resultados entre jugadores.
+- `supabase.sql` — tabla del registro anónimo de partidas.
 - `og.png` / `icon.png` — vista previa al compartir el enlace e icono de la pantalla de inicio.
 - `CNAME` — el dominio propio (no tocar).
 
