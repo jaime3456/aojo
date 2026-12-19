@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A ojo</title>
+<meta name="claude:search" content="A ojo es un juego diario de estimación en español: cada día tres preguntas imposibles de saber con exactitud, un solo intento por pregunta y sin buscar en Google. Se puntúa por cuántas veces te alejas de la cifra real y se puede compartir el resultado como en Wordle. Tiene calculadora integrada, archivo de días anteriores y estadísticas con rachas. Es un juego de problemas de Fermi, de cálculo a ojo de buen cubero.">
+<meta name="description" content="Tres números imposibles al día. Un intento. Sin Google. El juego diario de estimar a ojo.">
+<meta property="og:title" content="A ojo · el juego diario de estimar">
+<meta property="og:description" content="Tres números imposibles al día. Un intento. Sin Google.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--blue:#2340e0;--deep:#14238f;--coral:#ff5a36;--sun:#ffd23f;--bg:light-dark(#f3f5ff,#0b1030);--card:light-dark(#fff,#151c4a);--ink:light-dark(#0e1330,#eef1ff);--mute:light-dark(#5a6188,#a6aedb);--line:light-dark(#dfe3f7,#2a3366);--soft:light-dark(#eef1ff,#1d2560)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:14px 16px 120px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;inset:auto -10% -60px -10%;height:120px;background:var(--deep);border-radius:50% 50% 0 0/100% 100% 0 0;opacity:.5}
+.bar{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;margin-inline-end:auto}
+.logo svg{width:44px;height:44px;flex:none}
+.logo b{font:900 28px/1 Archivo,sans-serif;letter-spacing:-.5px}
+.ib{background:rgba(255,255,255,.14);color:#fff;padding:0 12px;font-size:15px}
+.ib:hover{background:rgba(255,255,255,.24)}
+.hero{max-width:720px;margin:22px auto 0;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.hero h1{font-size:clamp(30px,6.4vw,50px);font-weight:900;letter-spacing:-1px}
+.hero p{margin:10px 0 0;color:#dfe5ff;max-width:34ch}
+.eye{width:clamp(96px,22vw,150px);height:auto}
+.logo b{white-space:nowrap}
+.corto{display:none}
+@media(max-width:480px){.eye{width:72px}.largo{display:none}.corto{display:inline}.hero{margin-top:14px}.hero h1{font-size:27px}.hero p{font-size:15px;margin-top:6px}.top{padding-bottom:112px}}
+</style>
+<header class="top">
+  <nav class="bar">
+    <a class="logo" href="#" aria-label="A ojo, inicio">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 24C10 13 17 9 24 9s14 4 21 15c-7 11-14 15-21 15S10 35 3 24Z" fill="#fff"/><circle cx="24" cy="24" r="9" fill="#ff5a36"/><circle cx="24" cy="24" r="4" fill="#0e1330"/><circle cx="27" cy="21" r="1.6" fill="#fff"/></svg>
+      <b>A ojo</b>
+    </a>
+    <button class="ib" id="bAyuda" type="button" aria-label="Cómo se juega"><span class="largo">Cómo se juega</span><span class="corto">?</span></button>
+    <button class="ib" id="bArchivo" type="button">Archivo</button>
+    <button class="ib" id="bStats" type="button" aria-label="Estadísticas">📊</button>
+  </nav>
+  <div class="hero">
+    <div>
+      <h1>Tres números imposibles. Un intento. Sin Google.</h1>
+      <p id="sub">Calcula a ojo de buen cubero y mira cuánto te alejas de la cifra real.</p>
+    </div>
+    <svg class="eye" viewBox="0 0 160 120" aria-hidden="true">
+      <path d="M6 60C30 22 55 10 80 10s50 12 74 50c-24 38-49 50-74 50S30 98 6 60Z" fill="#fff"/>
+      <circle cx="80" cy="60" r="38" fill="#ff5a36"/>
+      <g stroke="#0e1330" stroke-width="2.5" stroke-linecap="round">
+        <path d="M80 24v8M80 88v8M44 60h8M108 60h8M55 35l5 5M100 80l5 5M105 35l-5 5M60 80l-5 5"/>
+      </g>
+      <circle cx="80" cy="60" r="17" fill="#0e1330"/>
+      <path d="M80 60 99 44" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="80" cy="60" r="4" fill="#ffd23f"/>
+      <circle cx="70" cy="50" r="4" fill="#fff" opacity=".85"/>
+    </svg>
+  </div>
+</header>
+
+<style>
+main{max-width:720px;margin:-96px auto 0;padding:0 16px 40px;position:relative;z-index:2}
+.card{background:var(--card);border-radius:22px;box-shadow:0 18px 50px -20px rgba(14,19,48,.45);padding:clamp(18px,4vw,30px)}
+.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.meta strong{color:var(--ink);font:800 16px Archivo,sans-serif}
+.dots{display:flex;gap:6px;margin-inline-start:auto}
+.dots i{width:30px;height:8px;border-radius:9px;background:var(--line)}
+.dots i.on{background:var(--blue)}.dots i.ok{background:var(--coral)}
+.q{font-size:clamp(22px,4.6vw,30px);font-weight:800;margin:18px 0 6px;letter-spacing:-.3px}
+.unit{color:var(--mute);font-size:15px;margin:0 0 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.field{flex:1 1 240px;display:flex;flex-direction:column;gap:6px}
+.field input{width:100%;min-height:56px;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:0 16px;font:700 22px Archivo,sans-serif}
+.field input:focus{border-color:var(--blue);outline:none}
+.prev{min-height:22px;font-size:15px;color:var(--mute)}
+.prev b{color:var(--ink)}
+.prev.err{color:var(--coral)}
+.go{background:var(--coral);color:#fff;min-height:56px;font:800 18px Archivo,sans-serif;padding:0 26px;flex:0 0 auto}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:var(--soft);color:var(--ink)}
+.calc{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+.calc[hidden]{display:none}
+.calc input{width:100%;min-height:48px;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:0 14px;font:600 18px Inter,sans-serif}
+.calc .res{font:800 20px Archivo,sans-serif;margin:8px 0}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.keys button{min-width:44px;padding:0 10px;background:var(--soft);font-weight:700}
+.keys .go{background:var(--coral);color:#fff}
+.tip{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<main>
+  <section class="card" id="juego" aria-live="polite">
+    <div class="meta"><strong id="titDia">A ojo</strong><span id="fecha"></span><div class="dots" id="dots"><i></i><i></i><i></i></div></div>
+    <div id="vista"></div>
+  </section>
+
+<style>
+.rev .lab{font-size:13px;color:var(--mute);margin:0 0 2px}
+.big{font:900 clamp(30px,7vw,46px)/1.05 Archivo,sans-serif;letter-spacing:-1px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.pair .num{font-size:clamp(20px,4.4vw,26px);font-weight:800}
+.fac{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font:800 20px Archivo,sans-serif;color:#fff}
+.scale{position:relative;height:74px;margin:8px 0 18px}
+.scale .ax{position:absolute;left:0;right:0;top:36px;height:6px;border-radius:6px;background:var(--line)}
+.scale .band{position:absolute;top:30px;height:18px;border-radius:9px;background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.mk{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700;white-space:nowrap}
+.mk i{width:4px;height:30px;border-radius:3px;margin-top:4px}
+.mk.yo{top:auto;bottom:0;flex-direction:column-reverse}
+.mk.yo i{margin:0 0 4px}
+.how{background:var(--soft);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.how h3{font-size:15px;margin:0 0 4px}
+.how p{margin:0}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}
+</style>
+
+<style>
+.fin .big{font-size:clamp(44px,11vw,72px)}
+.res3{display:grid;gap:10px;margin:18px 0}
+.res3 div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--soft);border-radius:14px;padding:10px 14px}
+.res3 em{font-style:normal;font-size:22px}
+.res3 span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res3 b{font:800 18px Archivo,sans-serif}
+.glob{border:2px solid var(--blue);border-radius:14px;padding:12px 16px;margin:0 0 16px}
+.glob[hidden]{display:none}
+.next{color:var(--mute);font-size:15px;margin:14px 0 0}
+.next b{font:800 18px Archivo,sans-serif;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50}
+.toast[hidden]{display:none}
+</style>
+
+<style>
+.foot{max-width:720px;margin:26px auto 0;color:var(--mute);font-size:14px;text-align:center;padding:0 16px}
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(8,12,40,.6)}
+.dh{display:flex;align-items:center;gap:10px;padding:18px 20px 0}
+.dh h2{font-size:24px;margin-inline-end:auto}
+.db{padding:12px 20px 22px}
+.x{background:var(--soft);min-width:44px;padding:0}
+.steps{display:grid;gap:10px;margin:6px 0 14px;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start}
+.steps li b{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 16px Archivo,sans-serif}
+.tiers{display:grid;gap:6px;margin:10px 0}
+.tiers div{display:grid;grid-template-columns:30px 80px minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.arch{display:grid;gap:8px}
+.arch button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:var(--soft);padding:10px 14px;min-height:52px}
+.arch button[aria-current=true]{outline:2px solid var(--blue)}
+.sg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 16px;text-align:center}
+.sg div{background:var(--soft);border-radius:12px;padding:10px 4px}
+.sg b{display:block;font:900 26px Archivo,sans-serif}
+.sg span{font-size:12px;color:var(--mute)}
+.dist{display:grid;gap:6px}
+.dist div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.dist i{display:block;height:22px;border-radius:6px;background:var(--blue);color:#fff;font:700 12px/22px Inter,sans-serif;font-style:normal;padding:0 8px;min-width:26px}
+</style>
+</main>
+
+<p class="foot">Un juego diario de estimación · Nuevo puzzle cada día a medianoche (hora de Madrid)</p>
+
+<dialog id="dAyuda" aria-labelledby="tAyuda">
+  <div class="dh"><h2 id="tAyuda">Cómo se juega</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="db">
+    <ol class="steps">
+      <li><b>1</b><span>Cada día hay <strong>3 preguntas</strong> cuya respuesta es un número imposible de saber de memoria.</span></li>
+      <li><b>2</b><span>Tienes <strong>un solo intento</strong> por pregunta. Nada de Google: razona, descompón y usa la calculadora.</span></li>
+      <li><b>3</b><span>Tu nota es <strong>cuántas veces te alejas</strong> de la cifra real. Si dices 50 y era 100 (o 200), sacas ×2. Cuanto más bajo, mejor: ×1 es clavarlo.</span></li>
+    </ol>
+    <p style="margin:0 0 6px">Puedes escribir <strong>3,5 millones</strong>, <strong>2.500</strong>, <strong>8 mil millones</strong>, <strong>4e16</strong> o <strong>3x10^5</strong>.</p>
+    <div class="tiers" id="tiers"></div>
+    <p class="tip">La nota del día es la media de las tres. Inspirado en los problemas de Fermi: estimar cosas enormes con cuentas pequeñas.</p>
+    <button class="go" type="button" data-cerrar style="width:100%;margin-top:12px">¡A jugar!</button>
+  </div>
+</dialog>
+
+<dialog id="dArchivo" aria-labelledby="tArchivo">
+  <div class="dh"><h2 id="tArchivo">Archivo</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="db"><p class="tip" style="margin:0 0 12px">Los días antiguos no cuentan para la racha.</p><div class="arch" id="listaArchivo"></div></div>
+</dialog>
+
+<dialog id="dStats" aria-labelledby="tStats">
+  <div class="dh"><h2 id="tStats">Tus estadísticas</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="db" id="cuerpoStats"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="preguntas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
