@@ -77,7 +77,7 @@ function interpretar(txt) {
 
 // calculadora: + - × ÷ ^ ( ) con decimales a la española
 function calcular(expr) {
-  const t = [], s = expr.toLowerCase().replace(/×|x/g, '*').replace(/÷|:/g, '/').replace(/π|pi/g, String(Math.PI));
+  const t = [], s = expr.toLowerCase().replace(/×|x/g, '*').replace(/÷|:/g, '/').replace(/([\d)])\s*(?=π|pi)/g, '$1*').replace(/π|pi/g, String(Math.PI));
   let i = 0;
   while (i < s.length) {
     const c = s[i];
@@ -102,6 +102,14 @@ function calcular(expr) {
   function suma() { let v = prod(); while (ver() === '+' || ver() === '-') { const o = t[k++]; const r = prod(); v = o === '+' ? v + r : v - r; } return v; }
   try { const v = suma(); return k === t.length ? v : NaN; } catch (e) { return NaN; }
 }
+
+// teclado de la calculadora: [tecla, clase, nombre accesible]
+const TECLAS = [['C','fn','Borrar todo'],['⌫','fn','Borrar último'],['(','op'],[')','op'],
+  ['7'],['8'],['9'],['÷','op','Dividir'],
+  ['4'],['5'],['6'],['×','op','Multiplicar'],
+  ['1'],['2'],['3'],['−','op','Restar'],
+  ['0'],[',','','Coma decimal'],['^','op','Elevar a'],['+','op','Sumar'],
+  ['mil','op pal','Mil'],['millones','op pal','Millones'],['=','igual','Calcular'],['π','op','Pi']].map(([k, c = '', l]) => [k, c, l]);
 
 // ---------- puntuación ----------
 const factor = (g, a) => (g > 0 && a > 0) ? Math.max(g / a, a / g) : Infinity;
@@ -155,9 +163,9 @@ function pintarPregunta(i) {
     </form>
     <button class="ghost" type="button" id="bCalc" aria-expanded="false" style="margin-top:12px">🧮 Calculadora</button>
     <div class="calc" id="calc" hidden>
-      <input id="expr" placeholder="Ej.: 48 millones / 30000" aria-label="Operación">
-      <div class="res" id="cres">= </div>
-      <div class="keys">${['+','−','×','÷','^','(',')','mil','millones'].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}<button type="button" id="usar" class="go" style="min-height:44px;font-size:15px">Usar resultado</button></div>
+      <div class="pant"><input id="expr" inputmode="none" autocomplete="off" placeholder="0" aria-label="Operación"><div class="res" id="cres" aria-live="polite"></div></div>
+      <div class="teclas">${TECLAS.map(([k, c, l]) => `<button type="button" data-k="${k}" class="${c}" aria-label="${l || k}">${k}</button>`).join('')}</div>
+      <button type="button" id="usar" class="usar" disabled>Usar como respuesta</button>
     </div>
     <p class="tip">Un solo intento. Piensa en piezas que sí conozcas y multiplica.</p>`;
   const inp = $('resp'), prev = $('prev'), btn = $('enviar');
@@ -184,14 +192,28 @@ function pintarPregunta(i) {
     paso = 'revelar'; pintar();
     if (p.g.length === 3) enviarGlobal(dia);
   });
-  const bc = $('bCalc'), calc = $('calc'), ex = $('expr'), cr = $('cres');
+  const bc = $('bCalc'), calc = $('calc'), ex = $('expr'), cr = $('cres'), usar = $('usar');
   let ultimo = NaN;
-  const cal = () => { ultimo = calcular(ex.value.replace(/−/g, '-')); cr.textContent = '= ' + (isNaN(ultimo) ? (ex.value.trim() ? '…' : '') : bonito(ultimo)); };
-  bc.addEventListener('click', () => { calc.hidden = !calc.hidden; bc.setAttribute('aria-expanded', !calc.hidden); if (!calc.hidden) ex.focus(); });
+  const cal = () => {
+    ultimo = calcular(ex.value.replace(/−/g, '-'));
+    const v = isFinite(ultimo) && ex.value.trim();
+    cr.textContent = v ? '= ' + (Math.abs(ultimo) < 1e6 ? ES(+ultimo.toPrecision(10), {maximumFractionDigits:3}) : bonito(ultimo)) : ex.value.trim() ? '…' : '';
+    usar.disabled = !(v && ultimo > 0);
+  };
+  const escribir = k => {
+    const v = ex.value;
+    if (k === 'C') ex.value = '';
+    else if (k === '⌫') ex.value = v.replace(/\s*(mil|millones)\s*$|.$/, '');
+    else if (k === '=') { if (isFinite(ultimo) && v.trim()) ex.value = (Math.abs(ultimo) >= 1e15 ? ultimo.toExponential() : String(+ultimo.toPrecision(10))).replace('e+', 'e').replace('.', ','); }
+    else if (k === 'mil' || k === 'millones') ex.value = v.replace(/\s+$/, '') + ' ' + k + ' ';
+    else ex.value = v + k;
+    cal();
+  };
+  bc.addEventListener('click', () => { calc.hidden = !calc.hidden; bc.setAttribute('aria-expanded', !calc.hidden); bc.textContent = calc.hidden ? '🧮 Calculadora' : '🧮 Ocultar calculadora'; });
   ex.addEventListener('input', cal);
-  ex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click(); } });
-  calc.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; ex.value += /^[a-z]/.test(k) ? ' ' + k + ' ' : k; ex.focus(); cal(); }));
-  $('usar').addEventListener('click', () => { if (isFinite(ultimo) && ultimo > 0) { inp.value = String(+ultimo.toPrecision(6)).replace('.', ','); upd(); inp.focus(); } });
+  ex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); escribir('='); } });
+  calc.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => escribir(b.dataset.k)));
+  usar.addEventListener('click', () => { if (isFinite(ultimo) && ultimo > 0) { inp.value = String(+ultimo.toPrecision(6)).replace('.', ','); upd(); if (!matchMedia('(pointer:coarse)').matches) inp.focus(); inp.scrollIntoView({block:'center', behavior:'smooth'}); } });
   if (!matchMedia('(pointer:coarse)').matches) inp.focus();
 }
 
