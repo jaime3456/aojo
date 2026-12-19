@@ -2,8 +2,8 @@
 // ====== CONFIGURACIÓN ======
 // Día 1 del juego (hora de Madrid). Cámbialo a la fecha de lanzamiento real.
 const FECHA_INICIO = '2026-12-20';
-// Comparación con otros jugadores (opcional). Rellena con tu proyecto de Supabase
-// (ver README.md y supabase.sql). Si se dejan vacíos, esa parte simplemente no aparece.
+// Registro anónimo de resultados en Supabase (ver README.md y supabase.sql).
+// No se muestra a los jugadores; sirve para saber cuánta gente juega. Vacío = desactivado.
 const SUPABASE_URL = 'https://zrbcjhikejkotmomycea.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_crYIULHu7NWV37QCtjeFRg_nKG9HdbQ';
 // ===========================
@@ -259,7 +259,6 @@ function pintarFin() {
     <p class="big" style="color:${col}">${txtF(m)}</p>
     <p style="margin:6px 0 0;font-weight:600">${emo} ${nom}: de media te quedaste a ${txtF(m)} de las cifras reales.</p>
     <div class="res3">${qs.map((q, i) => `<div><em>${nivel(fs[i])[1]}</em><span title="${esc(q.q)}">${esc(q.q)}</span><b>${txtF(fs[i])}</b></div>`).join('')}</div>
-    <div class="glob" id="glob" hidden></div>
     <div class="row"><button class="go" type="button" id="compartir" style="flex:1 1 200px">${puedeCompartir() ? 'Compartir resultado' : 'Copiar resultado'}</button><button class="ghost" type="button" id="verStats" style="flex:1 1 160px">📊 Estadísticas</button></div>
     <div class="row" style="margin-top:10px"><button class="ghost" type="button" id="repaso" style="flex:1 1 200px">Repasar respuestas</button>${dia < hoy ? `<button class="ghost" type="button" id="aHoy" style="flex:1 1 160px">Ir al puzzle de hoy</button>` : hoy > 1 ? `<button class="ghost" type="button" id="aArch" style="flex:1 1 160px">Jugar días anteriores</button>` : ''}</div>
     ${dia === hoy ? `<p class="next">Siguiente puzzle en <b id="cuenta">--:--:--</b></p>` : ''}</div>`;
@@ -269,7 +268,7 @@ function pintarFin() {
   $('aHoy')?.addEventListener('click', () => { location.hash = ''; });
   $('aArch')?.addEventListener('click', abrirArchivo);
   tic();
-  if (mem.plays[dia]?.hoy && !mem.plays[dia].enviado) enviarGlobal(dia); else pedirGlobal(dia);
+  if (mem.plays[dia]?.hoy && !mem.plays[dia].enviado) enviarGlobal(dia);
 }
 
 let repasoIdx = 0;
@@ -355,7 +354,8 @@ function abrirArchivo() {
   $('dArchivo').showModal();
 }
 
-// ---------- comparación global (Supabase, opcional) ----------
+// ---------- registro anónimo de resultados (Supabase) ----------
+// Solo guarda la nota de cada partida del día, sin datos personales. No se muestra nada al jugador.
 const globalOn = () => SUPABASE_URL && SUPABASE_KEY;
 // Las claves nuevas (sb_publishable_…) van solo en 'apikey'; las antiguas (JWT) también en Authorization.
 const H = () => ({apikey:SUPABASE_KEY, ...(SUPABASE_KEY.startsWith('eyJ') ? {Authorization:'Bearer ' + SUPABASE_KEY} : {}), 'Content-Type':'application/json'});
@@ -365,36 +365,9 @@ async function enviarGlobal(n) {
   const fs = factoresDe(n);
   try {
     const r = await fetch(SUPABASE_URL + '/rest/v1/resultados', {method:'POST', headers:{...H(), Prefer:'return=minimal'}, body:JSON.stringify({dia:n, f1:fs[0], f2:fs[1], f3:fs[2], media:media(fs)})});
-    if (r.ok) { p.enviado = true; guardar(); pedirGlobal(n); }
+    if (r.ok) { p.enviado = true; guardar(); }
   } catch (e) {}
 }
-async function pedirGlobal(n) {
-  const box = $('glob'); if (!box || !globalOn() || !terminado(n)) return;
-  const mio = media(factoresDe(n)), base = SUPABASE_URL + '/rest/v1/resultados?dia=eq.' + n;
-  const contar = async filtro => {
-    const r = await fetch(base + '&select=id' + filtro, {method:'HEAD', headers:{...H(), Prefer:'count=exact'}});
-    if (!r.ok) throw new Error('ranking');
-    return Number((r.headers.get('content-range') || '').split('/')[1]);
-  };
-  try {
-    const [total, peores] = await Promise.all([contar(''), contar('&media=gt.' + mio)]);
-    if (!(total >= 0) || n !== dia) return;
-    const otros = total - (mem.plays[n]?.enviado ? 1 : 0);
-    let html;
-    if (otros <= 0) html = `<strong>¡Eres el primero en terminar el #${n}!</strong><br><span style="color:var(--mute);font-size:14px">Vuelve más tarde para ver cómo quedas frente al resto.</span>`;
-    else {
-      const r = await fetch(base + '&select=media&order=media.asc&offset=' + Math.floor(total / 2) + '&limit=1', {headers:H()});
-      const med = r.ok ? (await r.json())[0]?.media : undefined;
-      const pct = Math.round(peores / otros * 100);
-      const tit = otros === 1 ? (peores ? 'Mejor que el otro jugador' : 'El otro jugador lo hizo mejor') : `Mejor que el ${pct} % de los ${ES(otros)} jugadores`;
-      html = `<strong>${tit}</strong>` +
-        (med ? `<br><span style="color:var(--mute);font-size:14px">Nota mediana del #${n}: ${txtF(med)}</span>` : '');
-    }
-    if (n !== dia || !$('glob')) return;
-    box.innerHTML = html; box.hidden = false;
-  } catch (e) {}
-}
-
 // ---------- diálogos ----------
 $('tiers').innerHTML = NIVELES.map((n, i) => `<div><span>${n[1]}</span><b>${i === 0 ? '≤ ×1,1' : n[0] === Infinity ? '> ×10' : '≤ ×' + ES(n[0])}</b><span>${n[2]}</span></div>`).join('');
 document.querySelectorAll('dialog').forEach(d => {
