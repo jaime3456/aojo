@@ -1,13 +1,17 @@
 # A ojo — juego diario de estimación
 
-Tres preguntas imposibles al día, un intento, sin Google. Puntuación = cuántas veces te alejas de la cifra real (×1 = clavado). La nota del día es la media de las tres.
+Tres preguntas imposibles al día, un intento, sin Google. Puntuación = cuántas veces te alejas de la cifra real (×1 = clavado). La nota del día es la media geométrica de las tres (la natural para errores de "veces": un fallo gigante no hunde todo).
+
+En producción: **https://aojo.com.es** (GitHub Pages + dominio de OVH + ranking en Supabase).
 
 ## Archivos
 
 - `index.html` — la página (diseño y estructura).
 - `app.js` — la lógica del juego. Arriba del todo está la **configuración**.
 - `preguntas.js` — el banco de preguntas (30 días = 90 preguntas, con respuesta, explicación y fuente).
-- `supabase.sql` — tabla opcional para comparar resultados entre jugadores.
+- `supabase.sql` — tabla para comparar resultados entre jugadores.
+- `og.png` / `icon.png` — vista previa al compartir el enlace e icono de la pantalla de inicio.
+- `CNAME` — el dominio propio (no tocar).
 
 Es una web 100 % estática: no necesita servidor ni compilación.
 

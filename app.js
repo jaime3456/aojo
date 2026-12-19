@@ -48,7 +48,7 @@ function bonito(n) {
   return ES(+n.toPrecision(4), {maximumFractionDigits:3});
 }
 function exacto(n) {
-  if (Number.isInteger(n) && Math.abs(n) < 1e10 && Math.abs(n) >= 1e6) return ES(n) + ' (' + bonito(n) + ')';
+  if (Number.isInteger(n) && Math.abs(n) < 1e10 && Math.abs(n) >= 1e6) return ES(n);
   return bonito(n);
 }
 
@@ -107,8 +107,10 @@ function calcular(expr) {
 const factor = (g, a) => (g > 0 && a > 0) ? Math.max(g / a, a / g) : Infinity;
 const NIVELES = [[1.1,'🎯','Clavado','#1f9d55'],[1.5,'🟢','Muy cerca','#1f9d55'],[3,'🟡','Buen ojo','#c99400'],[10,'🟠','Lejos','#e5761f'],[Infinity,'🔴','Muy lejos','#e0322a']];
 const nivel = f => NIVELES.find(n => f <= n[0]);
-const txtF = f => isFinite(f) ? '×' + (f < 10 ? ES(f, {minimumFractionDigits:1, maximumFractionDigits:1}) : ES(f < 1000 ? Math.round(f) : +f.toPrecision(2))) : '×∞';
-const media = gs => gs.reduce((s, x) => s + x, 0) / gs.length;
+const cientifico = n => { const e = Math.floor(Math.log10(n)); return ES(+(n / 10 ** e).toPrecision(2)) + ' × 10' + String(e).split('').map(d => SUP[d] || '⁻').join(''); };
+const txtF = f => !isFinite(f) ? '×∞' : '×' + (f < 10 ? ES(f, {minimumFractionDigits:1, maximumFractionDigits:1}) : f < 1e5 ? ES(Math.round(f)) : cientifico(f));
+// Media geométrica: es la media natural para errores de "veces" (×2 y ×½ pesan lo mismo) y evita que un solo fallo gigante lo arruine todo.
+const media = gs => Math.exp(gs.reduce((s, x) => s + Math.log(x), 0) / gs.length);
 
 // ---------- estado de la partida ----------
 let dia = numHoy(), hoy = numHoy(), paso = 'pregunta', borrador = '';
@@ -163,7 +165,7 @@ function pintarPregunta(i) {
     borrador = inp.value;
     const v = interpretar(inp.value);
     if (!inp.value.trim()) { prev.className = 'prev'; prev.textContent = 'Ej.: 2,5 millones · 40.000 · 3e9'; btn.disabled = true; return; }
-    if (isNaN(v) || v <= 0) { prev.className = 'prev err'; prev.textContent = 'No entiendo ese número'; btn.disabled = true; return; }
+    if (!isFinite(v) || v <= 0) { prev.className = 'prev err'; prev.textContent = 'No entiendo ese número'; btn.disabled = true; return; }
     prev.className = 'prev'; prev.innerHTML = '≈ <b>' + esc(bonito(v)) + '</b> ' + esc(q.u); btn.disabled = false;
   };
   inp.value = borrador; upd();
@@ -171,7 +173,7 @@ function pintarPregunta(i) {
   $('form').addEventListener('submit', e => {
     e.preventDefault();
     const v = interpretar(inp.value);
-    if (!(v > 0)) return;
+    if (!(v > 0) || !isFinite(v)) return;
     const p = jug();
     if (p.g.length !== i) return;
     p.g.push(v);
@@ -187,6 +189,7 @@ function pintarPregunta(i) {
   const cal = () => { ultimo = calcular(ex.value.replace(/−/g, '-')); cr.textContent = '= ' + (isNaN(ultimo) ? (ex.value.trim() ? '…' : '') : bonito(ultimo)); };
   bc.addEventListener('click', () => { calc.hidden = !calc.hidden; bc.setAttribute('aria-expanded', !calc.hidden); if (!calc.hidden) ex.focus(); });
   ex.addEventListener('input', cal);
+  ex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click(); } });
   calc.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.k; ex.value += /^[a-z]/.test(k) ? ' ' + k + ' ' : k; ex.focus(); cal(); }));
   $('usar').addEventListener('click', () => { if (isFinite(ultimo) && ultimo > 0) { inp.value = String(+ultimo.toPrecision(6)).replace('.', ','); upd(); inp.focus(); } });
   if (!matchMedia('(pointer:coarse)').matches) inp.focus();
@@ -230,20 +233,21 @@ function pintarFin() {
   paso = 'fin'; cabecera();
   const qs = preguntasDe(dia), fs = factoresDe(dia), m = media(fs), [, emo, nom, col] = nivel(m);
   vista.innerHTML = `<div class="fin">
-    <p class="lab" style="margin:18px 0 4px;color:var(--mute)">Tu nota de hoy</p>
+    <p class="lab" style="margin:18px 0 4px;color:var(--mute)">${dia === hoy ? 'Tu nota de hoy' : 'Tu nota del #' + dia}</p>
     <p class="big" style="color:${col}">${txtF(m)}</p>
-    <p style="margin:6px 0 0;font-weight:600">${emo} ${nom} — de media te alejaste ${txtF(m)} de la cifra real.</p>
+    <p style="margin:6px 0 0;font-weight:600">${emo} ${nom}: de media te quedaste a ${txtF(m)} de las cifras reales.</p>
     <div class="res3">${qs.map((q, i) => `<div><em>${nivel(fs[i])[1]}</em><span title="${esc(q.q)}">${esc(q.q)}</span><b>${txtF(fs[i])}</b></div>`).join('')}</div>
     <div class="glob" id="glob" hidden></div>
-    <div class="row"><button class="go" type="button" id="compartir" style="flex:1 1 200px">Copiar resultado</button><button class="ghost" type="button" id="verStats" style="flex:1 1 160px">📊 Estadísticas</button></div>
-    <div class="row" style="margin-top:10px"><button class="ghost" type="button" id="repaso" style="flex:1 1 200px">Repasar respuestas</button>${dia < hoy ? `<button class="ghost" type="button" id="aHoy" style="flex:1 1 160px">Ir al puzzle de hoy</button>` : `<button class="ghost" type="button" id="aArch" style="flex:1 1 160px">Jugar días anteriores</button>`}</div>
+    <div class="row"><button class="go" type="button" id="compartir" style="flex:1 1 200px">${puedeCompartir() ? 'Compartir resultado' : 'Copiar resultado'}</button><button class="ghost" type="button" id="verStats" style="flex:1 1 160px">📊 Estadísticas</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" type="button" id="repaso" style="flex:1 1 200px">Repasar respuestas</button>${dia < hoy ? `<button class="ghost" type="button" id="aHoy" style="flex:1 1 160px">Ir al puzzle de hoy</button>` : hoy > 1 ? `<button class="ghost" type="button" id="aArch" style="flex:1 1 160px">Jugar días anteriores</button>` : ''}</div>
     ${dia === hoy ? `<p class="next">Siguiente puzzle en <b id="cuenta">--:--:--</b></p>` : ''}</div>`;
-  $('compartir').addEventListener('click', () => copiar(textoCompartir(dia)));
+  $('compartir').addEventListener('click', () => compartir(textoCompartir(dia)));
   $('verStats').addEventListener('click', abrirStats);
   $('repaso').addEventListener('click', () => { repasoIdx = 0; pintarRepaso(); });
   $('aHoy')?.addEventListener('click', () => { location.hash = ''; });
   $('aArch')?.addEventListener('click', abrirArchivo);
-  pedirGlobal(dia);
+  tic();
+  if (mem.plays[dia]?.hoy && !mem.plays[dia].enviado) enviarGlobal(dia); else pedirGlobal(dia);
 }
 
 let repasoIdx = 0;
@@ -258,6 +262,14 @@ function pintarRepaso() {
 // ---------- compartir ----------
 let tt;
 function aviso(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2600); }
+const puedeCompartir = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+async function compartir(t) {
+  if (puedeCompartir()) {
+    try { await navigator.share({text: t}); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copiar(t);
+}
 async function copiar(t) {
   try { await navigator.clipboard.writeText(t); aviso('Resultado copiado. ¡Pégalo donde quieras!'); }
   catch (e) {
@@ -268,13 +280,20 @@ async function copiar(t) {
 }
 
 // ---------- cuenta atrás ----------
-setInterval(() => {
+function tic() {
+  const nuevo = numHoy();
+  if (nuevo !== hoy) {
+    const viejo = hoy; hoy = nuevo;
+    // Si estaba viendo el resultado de ayer, pasa al puzzle nuevo; si está a mitad de una pregunta, no se le interrumpe.
+    if (dia === viejo && paso === 'fin') { if (location.hash) location.hash = ''; else { leerHash(); pintar(); } }
+    else cabecera();
+  }
   const el = $('cuenta'); if (!el) return;
-  const p = partesMadrid(); let r = 86400 - (p.hour * 3600 + p.minute * 60 + +p.second);
+  const p = partesMadrid(), r = Math.max(0, 86400 - (p.hour * 3600 + p.minute * 60 + +p.second));
   const h = Math.floor(r / 3600), mi = Math.floor(r % 3600 / 60), s = r % 60;
   el.textContent = [h, mi, s].map(x => String(x).padStart(2, '0')).join(':');
-  if (numHoy() !== hoy) { hoy = numHoy(); location.hash = ''; leerHash(); pintar(); }
-}, 1000);
+}
+setInterval(tic, 1000);
 
 // ---------- estadísticas ----------
 function stats() {
@@ -328,15 +347,29 @@ async function enviarGlobal(n) {
   } catch (e) {}
 }
 async function pedirGlobal(n) {
-  const box = $('glob'); if (!box || !globalOn()) return;
+  const box = $('glob'); if (!box || !globalOn() || !terminado(n)) return;
+  const mio = media(factoresDe(n)), base = SUPABASE_URL + '/rest/v1/resultados?dia=eq.' + n;
+  const contar = async filtro => {
+    const r = await fetch(base + '&select=id' + filtro, {method:'HEAD', headers:{...H(), Prefer:'count=exact'}});
+    if (!r.ok) throw new Error('ranking');
+    return Number((r.headers.get('content-range') || '').split('/')[1]);
+  };
   try {
-    const r = await fetch(SUPABASE_URL + '/rest/v1/resultados?select=media&dia=eq.' + n + '&limit=20000', {headers:H()});
-    if (!r.ok) return;
-    const rows = await r.json(); if (!rows.length || n !== dia) return;
-    const mio = media(factoresDe(n)), peor = rows.filter(x => x.media > mio).length;
-    const meds = rows.map(x => x.media).sort((a, b) => a - b), med = meds[Math.floor(meds.length / 2)];
-    box.innerHTML = `<strong>Mejor que el ${Math.round(peor / rows.length * 100)} % de ${ES(rows.length)} jugadores</strong><br><span style="color:var(--mute);font-size:14px">Nota mediana de hoy: ${txtF(med)}</span>`;
-    box.hidden = false;
+    const [total, peores] = await Promise.all([contar(''), contar('&media=gt.' + mio)]);
+    if (!(total >= 0) || n !== dia) return;
+    const otros = total - (mem.plays[n]?.enviado ? 1 : 0);
+    let html;
+    if (otros <= 0) html = `<strong>¡Eres el primero en terminar el #${n}!</strong><br><span style="color:var(--mute);font-size:14px">Vuelve más tarde para ver cómo quedas frente al resto.</span>`;
+    else {
+      const r = await fetch(base + '&select=media&order=media.asc&offset=' + Math.floor(total / 2) + '&limit=1', {headers:H()});
+      const med = r.ok ? (await r.json())[0]?.media : undefined;
+      const pct = Math.round(peores / otros * 100);
+      const tit = otros === 1 ? (peores ? 'Mejor que el otro jugador' : 'El otro jugador lo hizo mejor') : `Mejor que el ${pct} % de los ${ES(otros)} jugadores`;
+      html = `<strong>${tit}</strong>` +
+        (med ? `<br><span style="color:var(--mute);font-size:14px">Nota mediana del #${n}: ${txtF(med)}</span>` : '');
+    }
+    if (n !== dia || !$('glob')) return;
+    box.innerHTML = html; box.hidden = false;
   } catch (e) {}
 }
 
