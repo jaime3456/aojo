@@ -368,6 +368,14 @@ async function enviarGlobal(n) {
     if (r.ok) { p.enviado = true; guardar(); }
   } catch (e) {}
 }
+// Cuenta una visita por carga de página; 'nueva' = primera vez hoy en este navegador (≈ personas distintas).
+async function contarVisita() {
+  if (!globalOn()) return;
+  const hoyStr = new Date().toLocaleDateString('sv', {timeZone:'Europe/Madrid'});
+  const nueva = mem.ultimaVisita !== hoyStr;
+  mem.ultimaVisita = hoyStr; guardar();
+  try { await fetch(SUPABASE_URL + '/rest/v1/visitas', {method:'POST', headers:{...H(), Prefer:'return=minimal'}, body:JSON.stringify({nueva})}); } catch (e) {}
+}
 // ---------- diálogos ----------
 $('tiers').innerHTML = NIVELES.map((n, i) => `<div><span>${n[1]}</span><b>${i === 0 ? '≤ ×1,1' : n[0] === Infinity ? '> ×10' : '≤ ×' + ES(n[0])}</b><span>${n[2]}</span></div>`).join('');
 document.querySelectorAll('dialog').forEach(d => {
@@ -386,6 +394,7 @@ function arrancar(d) {
   pintar();
   if (!mem.visto && !Object.values(mem.plays).some(p => p.g?.length)) $('dAyuda').showModal();
   if (!P.length) vista.innerHTML = '<p>No hay preguntas cargadas.</p>';
+  contarVisita();
 }
 window.claude?.hot?.snapshot?.(() => ({b:borrador, dia}));
 window.claude?.hot?.ready ? window.claude.hot.ready(arrancar) : arrancar(window.claude?.hot?.data ?? {});
